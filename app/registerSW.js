@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/gazolus-data/sw.js', { scope: '/gazolus-data/' })})}
