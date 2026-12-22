@@ -1,0 +1,1 @@
+function e({lat:e,lng:t}){return`https://www.google.com/maps/dir/?${new URLSearchParams({api:`1`,destination:`${e},${t}`,travelmode:`driving`})}`}export{e as t};
