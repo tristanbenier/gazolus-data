@@ -1,10 +1,13 @@
 name: Deploy
 
+# Publishes the site: the built app (app/ on main) and the price history (data/ on the history
+# branch, rebuilt every day by the History workflow).
 on:
   push:
     branches: [main]
     paths: [app/**, .github/workflows/deploy.yml]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -24,9 +27,20 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Assemble the app and the history
+        run: |
+          mkdir site
+          cp -R app/. site/
+          if git fetch --depth 1 origin history; then
+            git archive FETCH_HEAD data | tar -x -C site
+          else
+            echo "No history yet: the app is published alone."
+          fi
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: app
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v5

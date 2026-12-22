@@ -1,0 +1,50 @@
+name: History
+
+# Rebuilds the price history every day from the official daily files, then publishes the site.
+# The history branch holds only the latest files: each run replaces it, without past versions.
+on:
+  schedule:
+    # The file of a day is published late in the evening, Paris time.
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: history
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test the pipeline
+        run: python3 -m unittest discover -s pipeline -q
+      - name: Get the history published last time
+        run: |
+          mkdir previous
+          if git fetch --depth 1 origin history; then
+            git archive FETCH_HEAD data | tar -x -C previous
+          fi
+      - name: Build the history
+        run: python3 -I pipeline/build_history.py --previous previous/data --out out/data
+      - name: Replace the history branch
+        run: |
+          git switch --orphan history
+          git rm -rfq --ignore-unmatch .
+          rm -rf previous pipeline .github app README.md
+          mv out/data data && rm -rf out
+          git add data
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "data: price history of $(date -u +%F)"
+          git push -fq origin history
+
+  deploy:
+    needs: build
+    uses: ./.github/workflows/deploy.yml
